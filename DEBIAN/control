@@ -1,0 +1,10 @@
+Package: apt
+Version: 0.1-1
+Section: admin
+Priority: standard
+Architecture: phoenix
+Depends: libsystem (>= 0.1.6), dpkg (>= 0.2.6), sha2, pgp, libdeflate
+Maintainer: JackMacWindows <jackmacwindowslinux@gmail.com>
+Description: Advanced Package Tool for Phoenix
+ A port of the Debian Advanced Package Tool to the
+ Phoenix operating system, written in Lua.
