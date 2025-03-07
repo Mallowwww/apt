@@ -110,4 +110,8 @@ elseif args[1] == "upgrade" or args[1] == "dist-upgrade" or args[1] == "full-upg
     apt_cache:load()
     print("Done.")
     doInstall(false, apt_get.planUpgrade(dpkg.package.packagedb, args[1] == "dist-upgrade" or args[1] == "full-upgrade", {}))
+elseif args[1] == "autoremove" then
+
+elseif args[1] == "satisfy" then
+    
 else error("Unknown command '" .. args[1] .. "'") end

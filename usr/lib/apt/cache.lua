@@ -389,6 +389,7 @@ function apt_cache:load(full)
                 repo.packages[pkg.name] = db.packagesByOffset[offset]
             end
         end
+        self.db.packagesByName = db.packagesByName
     else
         self.db = {
             fileData = data,

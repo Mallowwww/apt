@@ -52,6 +52,9 @@ local apt_repo = {}
 ---@field changelogs string|nil
 ---@field snapshots string|nil
 
+--- Parse a sources.list file.
+---@param sources string
+---@return APTRepoInfo[]
 function apt_repo.parseSources(sources)
     local retval = {}
     for line in sources:gmatch "[^\r\n]+" do
@@ -114,6 +117,9 @@ function apt_repo.parseSources(sources)
     return retval
 end
 
+--- Parses a deb822-style sources.list file.
+---@param sources string
+---@return APTRepoInfo[]
 function apt_repo.parseDeb822(sources)
     local list = control.parseControlList(sources)
     local retval = {}

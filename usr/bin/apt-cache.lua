@@ -1,6 +1,9 @@
+local filesystem = require "system.filesystem"
 local util = require "system.util"
 local apt_config = require "apt.config"
 local apt_cache = require "apt.cache"
+local muxzcat = require "muxzcat"
+local libdeflate = require "LibDeflate"
 
 local args = assert(util.argparse({
     p = true, ["pkg-cache"] = "@p",
@@ -124,9 +127,58 @@ elseif args[1] == "dumpavail" then
 elseif args[1] == "unmet" then
 
 elseif args[1] == "show" then
-
+    if not args["no-generate"] then apt_cache:generate() end
+    apt_cache:load()
+    for i = 2, #args do
+        local pkg = apt_cache:get(args[i])
+        -- TODO: multiple versions in one cache
+        if pkg then
+            local repo = assert(apt_cache:getRepo(pkg.repoIndex))
+            local metakey = apt_config:get("Acquire", "IndexTargets", "deb", "Packages", "MetaKey")
+                :gsub("%$%(COMPONENT%)", repo.component)
+                :gsub("%$%(ARCHITECTURE%)", repo.architecture)
+            local filename = filesystem.combine(repo.url:gsub("^.-://", ""), "dists", repo.suite, metakey):gsub("[/:]", "_")
+            local path = filesystem.combine(apt_config:getPath("State", "lists"), filename)
+            local data
+            local file = io.open(path, "r")
+            if file then
+                data = file:read("*a")
+                file:close()
+            else
+                file = io.open(path .. ".xz", "rb")
+                if file then
+                    local xz = file:read("*a")
+                    file:close()
+                    data = muxzcat.DecompressXzOrLzmaString(xz)
+                else
+                    file = io.open(path .. ".gz", "rb")
+                    if file then
+                        local gz = file:read("*a")
+                        file:close()
+                        data = libdeflate:DecompressGzip(gz)
+                    end
+                end
+            end
+            if data then
+                print(data:match("(Package: " .. pkg.name .. ".-)\n\n") or data:match("(Package: " .. pkg.name .. ".-)$") or "Could not find package in Packages list.")
+            else
+                error("Could not find Packages file for owner repository.")
+            end
+        end
+    end
 elseif args[1] == "search" then
-
+    -- TODO: make this more robust
+    if not args["no-generate"] then apt_cache:generate() end
+    apt_cache:load(true)
+    local res = {}
+    for k, v in pairs(apt_cache.db.packagesByName) do
+        if k:find(args[2], 1, true) then
+            local repo = apt_cache:getRepo(v.repoIndex)
+            res[#res+1] = k .. "/" .. repo.suite .. " " .. v.version .. " " .. repo.architecture
+        end
+    end
+    table.sort(res)
+    for _, v in ipairs(res) do print(v) end
 elseif args[1] == "depends" then
 
 elseif args[1] == "rdepends" then
