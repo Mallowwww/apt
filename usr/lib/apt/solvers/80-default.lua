@@ -160,28 +160,52 @@ local function addDependencies(cache, scenario, pkg)
     if scenario[pkg] then return end
     scenario[pkg] = true
     for _, v in ipairs(pkg.preDepends) do
-        if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = v.package
-        else scenario[#scenario+1] = {"!" .. pkg.name, v.package} end
-        if v.version then scenario[#scenario+1] = {"!" .. v.package, "*" .. v.package .. " (" .. v.relation .. " " .. v.version .. ")"} end
-        addDependencies(cache, scenario, assert(cache:get(v.package), "Could not find package '" .. v.package .. "' in cache"))
+        local p = cache:get(v.package)
+        if p then
+            if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = v.package
+            else scenario[#scenario+1] = {"!" .. pkg.name, v.package} end
+            if v.version then scenario[#scenario+1] = {"!" .. v.package, "*" .. v.package .. " (" .. v.relation .. " " .. v.version .. ")"} end
+            addDependencies(cache, scenario, p)
+        else
+            if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = false
+            else scenario[#scenario+1] = {"!" .. pkg.name, false} end
+        end
     end
     for _, v in ipairs(pkg.depends) do
-        if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = v.package
-        else scenario[#scenario+1] = {"!" .. pkg.name, v.package} end
-        if v.version then scenario[#scenario+1] = {"!" .. v.package, "*" .. v.package .. " (" .. v.relation .. " " .. v.version .. ")"} end
-        addDependencies(cache, scenario, assert(cache:get(v.package), "Could not find package '" .. v.package .. "' in cache"))
+        local p = cache:get(v.package)
+        if p then
+            if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = v.package
+            else scenario[#scenario+1] = {"!" .. pkg.name, v.package} end
+            if v.version then scenario[#scenario+1] = {"!" .. v.package, "*" .. v.package .. " (" .. v.relation .. " " .. v.version .. ")"} end
+            addDependencies(cache, scenario, p)
+        else
+            if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = false
+            else scenario[#scenario+1] = {"!" .. pkg.name, false} end
+        end
     end
     for _, v in ipairs(pkg.conflicts) do
-        if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = "!" .. v.package
-        else scenario[#scenario+1] = {"!" .. pkg.name, "!" .. v.package} end
-        if v.version then scenario[#scenario+1] = {"!" .. v.package, "!*" .. v.package .. " (" .. v.relation .. " " .. v.version .. ")"} end
-        addDependencies(cache, scenario, assert(cache:get(v.package), "Could not find package '" .. v.package .. "' in cache"))
+        local p = cache:get(v.package)
+        if p then
+            if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = "!" .. v.package
+            else scenario[#scenario+1] = {"!" .. pkg.name, "!" .. v.package} end
+            if v.version then scenario[#scenario+1] = {"!" .. v.package, "!*" .. v.package .. " (" .. v.relation .. " " .. v.version .. ")"} end
+            addDependencies(cache, scenario, p)
+        else
+            if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = true
+            else scenario[#scenario+1] = {"!" .. pkg.name, true} end
+        end
     end
     for _, v in ipairs(pkg.breaks) do
-        if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = "!" .. v.package
-        else scenario[#scenario+1] = {"!" .. pkg.name, "!" .. v.package} end
-        if v.version then scenario[#scenario+1] = {"!" .. v.package, "!*" .. v.package .. " (" .. v.relation .. " " .. v.version .. ")"} end
-        addDependencies(cache, scenario, assert(cache:get(v.package), "Could not find package '" .. v.package .. "' in cache"))
+        local p = cache:get(v.package)
+        if p then
+            if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = "!" .. v.package
+            else scenario[#scenario+1] = {"!" .. pkg.name, "!" .. v.package} end
+            if v.version then scenario[#scenario+1] = {"!" .. v.package, "!*" .. v.package .. " (" .. v.relation .. " " .. v.version .. ")"} end
+            addDependencies(cache, scenario, p)
+        else
+            if v.alternate then scenario[#scenario][#scenario[#scenario]+1] = true
+            else scenario[#scenario+1] = {"!" .. pkg.name, true} end
+        end
     end
     for _, v in ipairs(pkg.preDepended) do
         addDependencies(cache, scenario, assert(cache:get(v.package), "Could not find package '" .. v.package .. "' in cache"))
@@ -214,6 +238,7 @@ return function(installed, cache, actions, options)
     local retval = {}
     for k, v in pairs(plan) do
         if (installed[k] ~= nil) ~= v or
+            (v and not installed[k].Status:match " installed$") or
             (actions[k] and v and (options.reinstall or dpkg.compareVersions(cache:get(k).version, installed[k].Version) ~= 0)) or
             (bounds[k] and (
                 (bounds[k].lower and dpkg.compareVersions(bounds[k].lower, installed[k].Version) > (bounds[k].lowerTight and -1 or 0)) or

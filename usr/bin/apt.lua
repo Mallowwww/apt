@@ -18,7 +18,7 @@ local function doInstall(purge, actions, held, plan, changes, pkgsToGet)
     local toInstall, toRemove, toUpgrade, notUpgraded = 0, 0, 0, 0
     for k, v in pairs(changes) do
         if v then
-            if dpkg.package.packagedb[k] then toUpgrade = toUpgrade + 1
+            if dpkg.package.packagedb[k] and dpkg.package.packagedb[k].Status:match " installed$" then toUpgrade = toUpgrade + 1
             else toInstall = toInstall + 1 end
         else toRemove = toRemove + 1 end
     end
@@ -62,7 +62,7 @@ local function doInstall(purge, actions, held, plan, changes, pkgsToGet)
     -- TODO: "After this operation, %f %sB of additional disk space will be used."
     io.write("Do you want to continue? [Y/n] ")
     local c = io.read()
-    if not c or c:lower() ~= "y" then
+    if not c or (c ~= "" and c:lower() ~= "y") then
         print("Abort.")
         return
     end

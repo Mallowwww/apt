@@ -16,7 +16,7 @@ local function doInstall(purge, actions, held, plan, changes, pkgsToGet)
     local toInstall, toRemove, toUpgrade, notUpgraded = 0, 0, 0, 0
     for k, v in pairs(changes) do
         if v then
-            if dpkg.package.packagedb[k] then toUpgrade = toUpgrade + 1
+            if dpkg.package.packagedb[k] and dpkg.package.packagedb[k].Status:match " installed$" then toUpgrade = toUpgrade + 1
             else toInstall = toInstall + 1 end
         else toRemove = toRemove + 1 end
     end

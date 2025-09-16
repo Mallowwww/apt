@@ -212,6 +212,7 @@ else
 end
 
 if not args.n then
+    require "apt.config":load()
     local apt_get = require "apt.get"
     apt_get.update()
     apt_get.showStats()

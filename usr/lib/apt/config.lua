@@ -153,7 +153,8 @@ local apt_config = {
 
 local function findmin(...)
     local min, idx = math.huge, nil
-    for i, v in ipairs{...} do
+    for i = 1, select("#", ...) do
+        local v = select(i, ...)
         if v and v < min then
             idx, min = i, v
         end
@@ -179,20 +180,20 @@ local function parser(config, text)
         local min = findmin(comment, blockcomment, word, namespace, namespaceend, field, quote, cmd)
         if min == nil then return
         elseif min == 1 then
-            local p = text:match("//.*\n()", pos)
+            local p = text:match("//.-\n()", pos)
             if not p then return end
             pos = p
         elseif min == 2 then
-            local p = text:match("/%*.*%*/()", pos)
+            local p = text:match("/%*.-%*/()", pos)
             if not p then return end
             pos = p
         elseif min == 3 then
-            if insert then error("Syntax error near " .. text:match("[A-Za-z0-9/%-%._+]+", pos)) end
+            if not insert then error("Syntax error near " .. text:match("[A-Za-z0-9/%-%._+]+", pos)) end
             fields[#fields+1], pos = text:match("([A-Za-z0-9/%-%._+]+)()", pos)
             insert = false
         elseif min == 4 then
             if #fields == 0 then error("Syntax error near {") end
-            if not insert then error("Syntax error near " .. fields[1] .. ":: {") end
+            if insert then error("Syntax error near " .. fields[1] .. ":: {") end
             for i = 1, #fields do namespaces[#namespaces+1] = fields[i] end
             fields = {}
             insert = true
@@ -204,11 +205,11 @@ local function parser(config, text)
             first = false
             pos = text:match("}()", pos)
         elseif min == 6 then
-            if not insert then error("Syntax error near :: ::") end
+            if insert then error("Syntax error near :: ::") end
             insert = true
             pos = text:match("::()", pos)
         elseif min == 7 then
-            local str, e = text:match('"([^"]+)"()', pos)
+            local str, e = text:match('"([^"]-)"()', pos)
             if not str then error("Syntax error: unfinished string") end
             if #fields == 0 and #namespaces == 0 then error("Syntax error near \"" .. str .. "\"") end
             local tab = config

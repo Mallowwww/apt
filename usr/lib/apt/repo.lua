@@ -117,15 +117,15 @@ function apt_repo.parseSources(sources)
     return retval
 end
 
---- Parses a deb822-style sources.list file.
+--- Parses a deb822-style repo.source file.
 ---@param sources string
 ---@return APTRepoInfo[]
 function apt_repo.parseDeb822(sources)
     local list = control.parseControlList(sources)
     local retval = {}
     for _, opts in ipairs(list) do
-        for type in opts.Types:match "%S+" do
-            for component in v.Components:match "%S+" do
+        for type in opts.Types:gmatch "%S+" do
+            for component in opts.Components:gmatch "%S+" do
                 local repo = {type = type, url = opts.URIs, suite = opts.Suites, component = component, options = {}}
                 retval[#retval+1] = repo
                 if opts.Architectures then

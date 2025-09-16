@@ -6,6 +6,7 @@ local dpkg_query = require "dpkg.query"
 local dpkg_trigger = require "dpkg.trigger"
 local dpkg = require "dpkg"
 local sha2 = require "sha2"
+local LibDeflate = require "LibDeflate"
 
 local apt_get = {}
 
@@ -93,7 +94,7 @@ function apt_get.update()
     for _, repo in ipairs(sources) do
         if releases[repo.suite] then
             local method = require("apt.methods." .. repo.url:match("^[^:]+"))
-            for _, arch in ipairs(apt_config.apt.architectures) do
+            for _, arch in ipairs(repo.options.arch or apt_config.apt.architectures) do
                 for k, v in pairs(apt_config.acquire.indextargets[repo.type]) do
                     local rep = {
                         ["$(RELEASE)"] = repo.suite,
@@ -114,8 +115,18 @@ function apt_get.update()
                         dlcount = dlcount + 1
                         totalSize = totalSize + #getData
                     else
-                        print("Err:" .. dlcount .. " " .. repo.url .. " " .. v.description:gsub("%$%b()", rep) .. " (" .. err .. ")")
-                        dlcount = dlcount + 1
+                        getData, err = method(repo.url .. "dists/" .. repo.suite .. "/" .. metaKey .. ".gz")
+                        if getData then
+                            local file = assert(io.open(path, "wb"))
+                            file:write(LibDeflate:DecompressGzip(getData))
+                            file:close()
+                            print("Get:" .. dlcount .. " " .. repo.url .. " " .. v.description:gsub("%$%b()", rep) .. " [" .. math.floor(#getData / 1024) .. " kB]")
+                            dlcount = dlcount + 1
+                            totalSize = totalSize + #getData
+                        else
+                            print("Err:" .. dlcount .. " " .. repo.url .. " " .. v.description:gsub("%$%b()", rep) .. " (" .. err .. ")")
+                            dlcount = dlcount + 1
+                        end
                     end
                 end
             end
@@ -280,6 +291,7 @@ local function updateStatus(package, id, status)
 end
 
 function apt_get.execute(plan, paths, purge)
+    -- TODO: handle errors
     local packages = {}
     for _, action in ipairs(plan) do
         local op, name = action:match "^([^:]+):(.*)$"
@@ -296,7 +308,12 @@ function apt_get.execute(plan, paths, purge)
         elseif op == "remove" then
             if not packages[name] then packages[name] = dpkg.package(name) end
             packages[name].remove()
-            if purge then packages[name].purge() end
+            if purge then
+                packages[name].purge()
+                updateStatus(dpkg.package.packagedb[name], 1, "purge")
+            else
+                updateStatus(dpkg.package.packagedb[name], 1, "deinstall")
+            end
         else error("Unknown operation " .. op .. " in plan", 2) end
     end
     for k,v in pairs(dpkg.package.packagedb) do if v["Triggers-Pending"] then
