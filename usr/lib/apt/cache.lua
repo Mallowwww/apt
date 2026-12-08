@@ -674,6 +674,7 @@ function apt_cache:save()
     file.write(writeTrie(nameTrie))
     file.write(repoIndex)
     file.close()
+    filesystem.chmod(apt_config:getPath("Cache", "pkgcache"), nil, "+r") -- We want users to be able to search packages, so give everyone read access
 end
 
 function apt_cache:generate()

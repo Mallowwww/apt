@@ -73,10 +73,31 @@ local function doInstall(purge, actions, held, plan, changes, pkgsToGet)
     apt_get.execute(plan, paths, purge)
 end
 
+if #args == 0 then
+    print("Usage:")
+    print("      apt <command> (<package>)")
+    print("Run \"apt help\" to list all commands")
+    return
+end
+
 if args[1] == "update" then
     apt_get.update()
     apt_get.showStats()
     apt_cache:generate()
+elseif args[1] == "help" then
+    print("APT package manager for PhoenixOS")
+    print("  Commands:")
+    print("    apt update -> Updates package list (Needs root)")
+    print("    apt upgrade -> Upgrades all packages (Needs root)")
+    print("    apt download <...paths> -> Downloads packages/repos from paths (Needs root)")
+    print("    apt install <...packages> -> Finds and installs the specified packages (Needs root)")
+    print("    apt remove <...packages> -> Removes the specified package (Needs root)")
+    print("    apt autoremove -> Removes unneeded packages (WIP) (Needs root)")
+    print("    apt satisfy -> (WIP)")
+    print("    apt upgrade -> Upgrades all packages (Needs root)")
+    print("    apt search <name> -> Searches package list for the specified name")
+    print("    apt show <...packages> -> Shows information about specified packages")
+    print("    apt list -> Shows all installed packages")
 elseif args[1] == "download" then
     apt_cache:load()
     for i = 2, #args do
@@ -118,7 +139,10 @@ elseif args[1] == "satisfy" then
     
 elseif args[1] == "search" then
     -- TODO: make this more robust
-    apt_cache:load(true)
+    if not (apt_cache:load(true)) then
+        error("Could not load package database.")
+        return
+    end
     local res = {}
     for k, v in pairs(apt_cache.db.packagesByName) do
         if k:find(args[2], 1, true) then
@@ -168,5 +192,16 @@ elseif args[1] == "show" then
         end
     end
 elseif args[1] == "list" then
+    if not (apt_cache:load(true)) then
+        error("Could not load package database.")
+        return
+    end
+    local res = {}
+    for k, v in pairs(apt_cache.db.packagesByName) do
+        local repo = apt_cache:getRepo(v.repoIndex)
+        res[#res+1] = k .. "/" .. repo.suite .. " " .. v.version .. " " .. repo.architecture
+    end
+    table.sort(res)
+    for _, v in ipairs(res) do print(v) end
 
 else error("Unknown command '" .. args[1] .. "'") end
